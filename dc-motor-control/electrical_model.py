@@ -1,4 +1,5 @@
 import math
+import matplotlib.pyplot as plt
 
 # System parameters
 supply_voltage: float = 12.0  # Supply voltage in volts
@@ -37,6 +38,11 @@ steps = int(simulation_duration / dt)
 max_error = 0.0
 max_error_time = 0.0
 
+time_history = [0.0]
+numerical_history = [current]
+analytical_history = [0.0]
+error_history = [0.0]
+
 for step in range(steps):
     derivative = current_derivative(
         supply_voltage,
@@ -60,6 +66,11 @@ for step in range(steps):
 
     absolute_error = abs(current - exact_current)
 
+    time_history.append(time)
+    numerical_history.append(current)
+    analytical_history.append(exact_current)
+    error_history.append(absolute_error)
+
     if absolute_error > max_error:
         max_error = absolute_error
         max_error_time = time
@@ -77,3 +88,44 @@ print(f"Time step: {dt * 1000:.3f} ms")
 print(f"Iterations: {steps}")
 print(f"Maximum error: {max_error:.6f} A")
 print(f"Maximum error time: {max_error_time * 1000:.3f} ms")
+
+print(len(time_history))
+print(len(numerical_history))
+print(len(analytical_history))
+print(len(error_history))
+
+# Current response visualization
+plt.plot(time_history, numerical_history, label="Forward Euler")
+plt.plot(time_history, analytical_history, label="Analytical")
+
+plt.xlabel("Time (s)")
+plt.ylabel("Current (A)")
+plt.title("DC Motor Electrical Transient Response")
+
+plt.legend()
+plt.grid(True)
+plt.tight_layout()
+plt.savefig(
+    "dc-motor-control/figures/current_response.png",
+    dpi=300
+)
+plt.close()
+
+# Numerical error visualization
+plt.figure()
+plt.plot(time_history, error_history, label="Absolute Numerical Error", color="red")
+
+plt.xlabel("Time (s)")
+plt.ylabel("Absolute Error (A)")
+plt.title("Absolute Numerical Error")
+
+plt.legend()
+plt.grid(True)
+plt.tight_layout()
+
+plt.savefig(
+    "dc-motor-control/figures/numerical_error.png",
+    dpi=300
+)
+
+plt.close()
