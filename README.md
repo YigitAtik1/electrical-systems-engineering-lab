@@ -10,10 +10,10 @@ testable, reproducible, and documented engineering implementations.
 
 ## Project 01 — DC Motor Control & Diagnostics
 
-**Current milestone:** v0.1.0 — Electrical Modeling
+**Current milestone:** v0.2.0 — Electromechanical Modeling
 
-**Development status:** Electrical modeling completed.
-Electromechanical modeling is the next milestone.
+**Development status:** Electrical and electromechanical modeling completed.
+Extended model validation is the next milestone.
 
 ### Project Objective
 
@@ -23,7 +23,7 @@ modeling and progressing toward electromechanical modeling,
 power electronics, embedded systems, closed-loop control,
 telemetry, and fault detection.
 
-### Current Implementation
+### v0.1.0 Electrical Implementation
 
 The current implementation simulates the electrical transient
 response of a brushed DC motor.
@@ -595,24 +595,24 @@ Current validation limitations include:
 
 ### v0.2 — Electromechanical Modeling
 
-**Status: Planned**
+**Status: Completed**
 
-- [ ] Motor torque equation
-- [ ] Angular velocity and acceleration
-- [ ] Rotor moment of inertia
-- [ ] Viscous friction modeling
-- [ ] External load torque
-- [ ] Dynamic back EMF
-- [ ] Coupled electrical and mechanical differential equations
-- [ ] Electromechanical numerical simulation
-- [ ] Current, torque, and speed visualization
+- [x] Motor torque equation
+- [x] Angular velocity and acceleration
+- [x] Rotor moment of inertia
+- [x] Viscous friction modeling
+- [x] External load torque
+- [x] Dynamic back EMF
+- [x] Coupled electrical and mechanical differential equations
+- [x] Electromechanical numerical simulation
+- [x] Current, torque, and speed visualization
 
 ### Future Milestones
 
 | Milestone | Scope | Status |
 |---|---|---|
 | v0.1 | Electrical modeling | Completed |
-| v0.2 | Electromechanical modeling | Planned |
+| v0.2 | Electromechanical modeling | Completed |
 | v0.3 | Extended model validation | Planned |
 | v0.4 | PWM and motor driver | Planned |
 | v0.5 | Sensors and measurement | Planned |
@@ -648,3 +648,138 @@ The long-term objective is to develop integrated engineering
 systems that connect electrical and mechanical models,
 embedded implementation, control algorithms, telemetry,
 and intelligent diagnostics.
+
+---
+
+## v0.2.0 — Electromechanical Modeling
+
+### Physical Model
+
+The electrical and mechanical domains are dynamically coupled.
+
+$$
+T_m = K_t i
+$$
+
+$$
+E_b = K_e \omega
+$$
+
+$$
+\frac{di}{dt} = \frac{V_s-Ri-K_e\omega}{L}
+$$
+
+$$
+\frac{d\omega}{dt} = \frac{K_ti-b\omega-T_l}{J}
+$$
+
+Both state derivatives are evaluated before updating either
+state variable using Forward Euler integration.
+
+### Model Parameters
+
+| Parameter | Value | Unit |
+|---|---:|---|
+| Supply voltage | 12 | V |
+| Resistance | 2 | Ohm |
+| Inductance | 0.005 | H |
+| Torque constant | 0.05 | Nm/A |
+| Back EMF constant | 0.05 | V/(rad/s) |
+| Rotor inertia | 0.0001 | kg m² |
+| Viscous friction | 0.0001 | Nm/(rad/s) |
+| Load torque | 0 | Nm |
+| Initial current | 0 | A |
+| Initial angular velocity | 0 | rad/s |
+| Time step | 0.0005 | s |
+| Simulation duration | 1 | s |
+
+### Initial Numerical Verification
+
+| Time (ms) | Current (A) | Speed (rad/s) | Torque (Nm) | Back EMF (V) |
+|---:|---:|---:|---:|---:|
+| 0 | 0 | 0 | 0 | 0 |
+| 0.5 | 1.2 | 0 | 0.06 | 0 |
+| 1.0 | 2.16 | 0.3 | 0.108 | 0.015 |
+
+### Steady-State Verification
+
+$$
+\omega_{ss} =
+\frac{K_tV_s-RT_l}{Rb+K_tK_e}
+$$
+
+$$
+i_{ss} = \frac{V_s-K_e\omega_{ss}}{R}
+$$
+
+| Metric | Analytical | Numerical |
+|---|---:|---:|
+| Current (A) | 0.444444 | 0.444449 |
+| Angular velocity (rad/s) | 222.222222 | 222.222031 |
+| Torque (Nm) | 0.022222 | 0.022222 |
+| Back EMF (V) | 11.111111 | 11.111102 |
+
+Maximum startup current: 5.580339 A.
+
+Simulation steps: 2000.
+
+### Engineering Visualization
+
+#### Armature Current
+
+![Current](dc-motor-control/figures/electromechanical_current.png)
+
+#### Rotor Angular Velocity
+
+![Speed](dc-motor-control/figures/electromechanical_speed.png)
+
+#### Electromagnetic Torque
+
+![Torque](dc-motor-control/figures/electromechanical_torque.png)
+
+#### Dynamic Back EMF
+
+![Back EMF](dc-motor-control/figures/electromechanical_back_emf.png)
+
+### Running the Simulation
+
+    python dc-motor-control/electromechanical_analysis.py
+
+### Automated Verification
+
+    PYTHONPATH=dc-motor-control python -m pytest -v
+
+| Test category | Passed |
+|---|---:|
+| Electrical regression | 9/9 |
+| Electromechanical verification | 12/12 |
+| Total | 21/21 |
+
+Recorded execution time: 0.34 seconds.
+
+Verification includes physical equations, initial conditions,
+Euler integration, data integrity, steady-state behavior,
+external load response, and time step convergence.
+
+### Model Limitations
+
+- Assumed motor parameters rather than measured hardware data.
+- Constant magnetic flux and linear electromagnetic coupling.
+- Viscous friction only.
+- Constant voltage and external load torque.
+- Limited numerical convergence verification.
+- No comprehensive parameter validation.
+- No complete analytical transient comparison.
+- No coupled-system numerical stability analysis.
+- No experimental hardware validation.
+
+### Next Milestone — v0.3.0 Extended Model Validation
+
+- State-space representation.
+- Analytical transient reference solution.
+- Eigenvalue-based stability analysis.
+- Load disturbance experiments.
+- Energy and power balance verification.
+- Extended parameter validation.
+- Hardware validation planning.
+
